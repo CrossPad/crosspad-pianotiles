@@ -121,3 +121,7 @@ press is judged by when it happened, not by the timer tick.
 
 GPL-3.0-or-later (`LICENSE`). No third-party code; the tunes are public
 domain.
+
+## Changelog
+
+- **0.1.0**: first version: six songs, five levels each
