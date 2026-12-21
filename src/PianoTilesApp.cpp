@@ -17,6 +17,7 @@
 #if USE_LVGL
 
 #include <algorithm>
+#include "crosspad-gui/design/cp_scale.h"
 #include <atomic>
 #include <cstdio>
 #include <cstring>
@@ -214,7 +215,7 @@ lv_indev_t* navEncoder() { return crosspad_gui::getGuiPlatform().getNavigationEn
 lv_obj_t* makeRect(lv_obj_t* parent, int32_t w, int32_t h, uint32_t color) {
     lv_obj_t* o = lv_obj_create(parent);
     lv_obj_remove_style_all(o);
-    lv_obj_set_size(o, w, h);
+    lv_obj_set_size(o, CP_S(w), CP_S(h));
     lv_obj_set_style_bg_color(o, lv_color_hex(color), 0);
     lv_obj_set_style_bg_opa(o, LV_OPA_COVER, 0);
     lv_obj_remove_flag(o, static_cast<lv_obj_flag_t>(LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE));
@@ -398,7 +399,7 @@ void paintMenu() {
         const bool sel = i == s_menuSel;
         lv_obj_set_style_bg_opa(s_menuItem[i], sel ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
         lv_obj_set_style_text_color(s_menuItem[i], lv_color_hex(sel ? 0xFFFFFF : 0xC0C0C0), 0);
-        lv_obj_align(s_menuItem[i], LV_ALIGN_BOTTOM_MID, 0, -8 - (s_menuCount - 1 - i) * 28);
+        lv_obj_align(s_menuItem[i], LV_ALIGN_BOTTOM_MID, 0, CP_S(-8 - (s_menuCount - 1 - i) * 28));
     }
 }
 
@@ -741,24 +742,24 @@ void drawTiles() {
         lv_obj_t* fill = s_tileFill[used];
         ++used;
         const int32_t height = std::max<int32_t>(head - top, 8);
-        lv_obj_set_pos(o, t.lane * laneW + 2, top);
-        lv_obj_set_size(o, laneW - 4, height);
+        lv_obj_set_pos(o, CP_S(t.lane * laneW + 2), CP_S(top));
+        lv_obj_set_size(o, CP_S(laneW - 4), CP_S(height));
         const bool played = s_game.tileDone(i) && i != s_game.holdingTile();
         const bool isFail = failed && i == s_game.failTile();
         const bool held = i == s_game.holdingTile();
         uint32_t col = played ? kColPlayed : held ? kColHeldTile : t.hold ? kColHoldTile : kColTile;
         if (isFail && s_game.failReason() == Fail::Missed) col = kColFail;
         lv_obj_set_style_bg_color(o, lv_color_hex(col), 0);
-        lv_obj_set_style_border_width(o, isFail && s_game.failReason() != Fail::Missed ? 4 : 0, 0);
+        lv_obj_set_style_border_width(o, CP_S(isFail && s_game.failReason() != Fail::Missed ? 4 : 0), 0);
         show(stripe, t.hold && !played);
         if (t.hold && !played) {
-            lv_obj_set_size(stripe, 4, std::max<int32_t>(height - 24, 1));
-            lv_obj_align(stripe, LV_ALIGN_TOP_MID, 0, 6);
+            lv_obj_set_size(stripe, CP_S(4), CP_S(std::max<int32_t>(height - 24, 1)));
+            lv_obj_align(stripe, LV_ALIGN_TOP_MID, 0, CP_S(6));
         }
         show(fill, held);
         if (held) {
             const int32_t fh = std::clamp<int32_t>(head - s_yHit, 0, height);   // what has passed the line
-            lv_obj_set_size(fill, laneW - 4, fh);
+            lv_obj_set_size(fill, CP_S(laneW - 4), CP_S(fh));
             lv_obj_align(fill, LV_ALIGN_BOTTOM_MID, 0, 0);
         }
         show(o, true);
@@ -770,7 +771,7 @@ void drawTiles() {
     for (int i = used; i < kPool; ++i) show(s_tile[i], false);
     show(s_startLabel, startShown);
     if (failed && s_game.failReason() != Fail::Missed) {
-        lv_obj_set_pos(s_failMark, s_game.failLane() * laneW + 2, s_yHit - kPxPerBeat / 2);
+        lv_obj_set_pos(s_failMark, CP_S(s_game.failLane() * laneW + 2), CP_S(s_yHit - kPxPerBeat / 2));
         show(s_failMark, true);
     } else {
         show(s_failMark, false);
@@ -874,8 +875,8 @@ lv_obj_t* hudLabel(const lv_font_t* font, uint32_t color, lv_text_align_t align)
     lv_obj_set_style_text_align(l, align, 0);
     lv_obj_set_style_bg_color(l, lv_color_hex(kColField), 0);
     lv_obj_set_style_bg_opa(l, LV_OPA_80, 0);
-    lv_obj_set_style_pad_hor(l, 4, 0);
-    lv_obj_set_style_radius(l, 4, 0);
+    lv_obj_set_style_pad_hor(l, CP_S(4), 0);
+    lv_obj_set_style_radius(l, CP_S(4), 0);
     return l;
 }
 
@@ -885,21 +886,21 @@ void buildField() {
     const int32_t early = static_cast<int32_t>(pianotiles::kEarlyBeats * kPxPerBeat);
     const int32_t band = static_cast<int32_t>(pianotiles::kBandBeats * kPxPerBeat);
     lv_obj_t* zone = makeRect(s_field, s_w, s_h - (s_yHit - early), kColHitZone);
-    lv_obj_set_pos(zone, 0, s_yHit - early);
+    lv_obj_set_pos(zone, 0, CP_S(s_yHit - early));
     for (int r = 1; r < Game::kRows; ++r) {   // where each pad row starts, above the hit zone
         lv_obj_t* line = makeRect(s_field, s_w, 1, kColBandLine);
-        lv_obj_set_pos(line, 0, s_yHit - early - r * band);
+        lv_obj_set_pos(line, 0, CP_S(s_yHit - early - r * band));
     }
     for (int l = 1; l < kLanes; ++l) {
         lv_obj_t* line = makeRect(s_field, 1, s_h, kColLaneLine);
-        lv_obj_set_pos(line, l * laneW, 0);
+        lv_obj_set_pos(line, CP_S(l * laneW), 0);
     }
     lv_obj_t* hitLine = makeRect(s_field, s_w, 2, kColHitLine);
-    lv_obj_set_pos(hitLine, 0, s_yHit - 1);
+    lv_obj_set_pos(hitLine, 0, CP_S(s_yHit - 1));
 
     for (int i = 0; i < kPool; ++i) {
         s_tile[i] = makeRect(s_field, laneW - 4, 32, kColTile);
-        lv_obj_set_style_radius(s_tile[i], 3, 0);
+        lv_obj_set_style_radius(s_tile[i], CP_S(3), 0);
         lv_obj_set_style_border_color(s_tile[i], lv_color_hex(kColExpected), 0);
         s_tileFill[i] = makeRect(s_tile[i], laneW - 4, 0, kColHeldFill);
         s_tileStripe[i] = makeRect(s_tile[i], 4, 8, kColHoldStripe);
@@ -909,58 +910,58 @@ void buildField() {
     lv_label_set_text(s_startLabel, "START");
     s_failMark = makeRect(s_field, laneW - 4, kPxPerBeat / 2 + 16, kColFail);
     lv_obj_set_style_bg_opa(s_failMark, LV_OPA_80, 0);
-    lv_obj_set_style_radius(s_failMark, 3, 0);
+    lv_obj_set_style_radius(s_failMark, CP_S(3), 0);
     lv_obj_add_flag(s_failMark, LV_OBJ_FLAG_HIDDEN);
 
     s_score = hudLabel(&lv_font_montserrat_24, kColFail, LV_TEXT_ALIGN_CENTER);
-    lv_obj_align(s_score, LV_ALIGN_TOP_MID, 0, 2);
+    lv_obj_align(s_score, LV_ALIGN_TOP_MID, 0, CP_S(2));
     s_title = hudLabel(&lv_font_montserrat_14, 0x303030, LV_TEXT_ALIGN_LEFT);
     lv_label_set_long_mode(s_title, LV_LABEL_LONG_DOT);   // one line, clear of the score in the middle
-    lv_obj_set_size(s_title, kHudSideW, lv_font_get_line_height(&lv_font_montserrat_14));
-    lv_obj_align(s_title, LV_ALIGN_TOP_LEFT, 2, 2);
+    lv_obj_set_size(s_title, CP_S(kHudSideW), CP_S(cp_unscale(lv_font_get_line_height(&lv_font_montserrat_14))));
+    lv_obj_align(s_title, LV_ALIGN_TOP_LEFT, CP_S(2), CP_S(2));
     s_level = hudLabel(&lv_font_montserrat_14, 0x303030, LV_TEXT_ALIGN_RIGHT);
-    lv_obj_align(s_level, LV_ALIGN_TOP_RIGHT, -2, 2);
+    lv_obj_align(s_level, LV_ALIGN_TOP_RIGHT, CP_S(-2), CP_S(2));
     s_combo = hudLabel(&lv_font_montserrat_16, kColAccent, LV_TEXT_ALIGN_CENTER);
-    lv_obj_align(s_combo, LV_ALIGN_TOP_MID, 0, 34);
+    lv_obj_align(s_combo, LV_ALIGN_TOP_MID, 0, CP_S(34));
 
     s_banner = lv_obj_create(s_root);
     lv_obj_remove_style_all(s_banner);
-    lv_obj_set_size(s_banner, 280, 96);
-    lv_obj_align(s_banner, LV_ALIGN_CENTER, 0, -20);
+    lv_obj_set_size(s_banner, CP_S(280), CP_S(96));
+    lv_obj_align(s_banner, LV_ALIGN_CENTER, 0, CP_S(-20));
     lv_obj_set_style_bg_color(s_banner, lv_color_hex(0x101820), 0);
     lv_obj_set_style_bg_opa(s_banner, LV_OPA_90, 0);
-    lv_obj_set_style_radius(s_banner, 6, 0);
+    lv_obj_set_style_radius(s_banner, CP_S(6), 0);
     lv_obj_remove_flag(s_banner, LV_OBJ_FLAG_SCROLLABLE);
     s_bannerTitle = makeLabel(s_banner, &lv_font_montserrat_24, kColFail);
-    lv_obj_align(s_bannerTitle, LV_ALIGN_TOP_MID, 0, 10);
+    lv_obj_align(s_bannerTitle, LV_ALIGN_TOP_MID, 0, CP_S(10));
     s_bannerText = makeLabel(s_banner, &lv_font_montserrat_14, 0xFFFFFF);
-    lv_obj_align(s_bannerText, LV_ALIGN_TOP_MID, 0, 46);
+    lv_obj_align(s_bannerText, LV_ALIGN_TOP_MID, 0, CP_S(46));
     lv_obj_add_flag(s_banner, LV_OBJ_FLAG_HIDDEN);
 }
 
 void buildMenu() {
     s_menuBox = lv_obj_create(s_root);
     lv_obj_remove_style_all(s_menuBox);
-    lv_obj_set_size(s_menuBox, 230, 196);
+    lv_obj_set_size(s_menuBox, CP_S(230), CP_S(196));
     lv_obj_center(s_menuBox);
     lv_obj_set_style_bg_color(s_menuBox, lv_color_hex(0x101820), 0);
     lv_obj_set_style_bg_opa(s_menuBox, LV_OPA_COVER, 0);
     lv_obj_set_style_border_color(s_menuBox, lv_color_hex(kColAccent), 0);
-    lv_obj_set_style_border_width(s_menuBox, 2, 0);
-    lv_obj_set_style_radius(s_menuBox, 6, 0);
+    lv_obj_set_style_border_width(s_menuBox, CP_S(2), 0);
+    lv_obj_set_style_radius(s_menuBox, CP_S(6), 0);
     lv_obj_remove_flag(s_menuBox, LV_OBJ_FLAG_SCROLLABLE);
     s_menuTitle = makeLabel(s_menuBox, &lv_font_montserrat_24, 0xFFFFFF);
-    lv_obj_align(s_menuTitle, LV_ALIGN_TOP_MID, 0, 6);
+    lv_obj_align(s_menuTitle, LV_ALIGN_TOP_MID, 0, CP_S(6));
     s_menuNote = makeLabel(s_menuBox, &lv_font_montserrat_14, 0xFFC060);
-    lv_obj_set_width(s_menuNote, 214);
+    lv_obj_set_width(s_menuNote, CP_S(214));
     lv_label_set_long_mode(s_menuNote, LV_LABEL_LONG_WRAP);
-    lv_obj_align(s_menuNote, LV_ALIGN_TOP_MID, 0, 36);
+    lv_obj_align(s_menuNote, LV_ALIGN_TOP_MID, 0, CP_S(36));
     for (int i = 0; i < kMaxMenuItems; ++i) {
         s_menuItem[i] = makeLabel(s_menuBox, &lv_font_montserrat_16, 0xC0C0C0);
-        lv_obj_set_width(s_menuItem[i], 160);
+        lv_obj_set_width(s_menuItem[i], CP_S(160));
         lv_obj_set_style_bg_color(s_menuItem[i], lv_color_hex(kColAccent), 0);
-        lv_obj_set_style_radius(s_menuItem[i], 4, 0);
-        lv_obj_set_style_pad_ver(s_menuItem[i], 3, 0);
+        lv_obj_set_style_radius(s_menuItem[i], CP_S(4), 0);
+        lv_obj_set_style_pad_ver(s_menuItem[i], CP_S(3), 0);
     }
     lv_obj_add_flag(s_menuBox, LV_OBJ_FLAG_HIDDEN);
 }
@@ -969,21 +970,21 @@ void buildSongs() {
     s_songs = makeRect(s_root, s_w, s_h, 0x0C1018);
     lv_obj_t* title = makeLabel(s_songs, &lv_font_montserrat_24, 0xFFFFFF);
     lv_label_set_text(title, "PIANO TILES");
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 4);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, CP_S(4));
     const int count = pianotiles::songCount();
     const int32_t rowH = std::min<int32_t>(24, (s_h - 34 - 22) / (count + 1));
     for (int i = 0; i <= count; ++i) {
         lv_obj_t* row = makeRect(s_songs, s_w - 16, rowH - 2, kColAccent);
-        lv_obj_set_style_radius(row, 4, 0);
+        lv_obj_set_style_radius(row, CP_S(4), 0);
         lv_obj_set_style_bg_opa(row, LV_OPA_TRANSP, 0);
-        lv_obj_set_pos(row, 8, 34 + i * rowH);
+        lv_obj_set_pos(row, CP_S(8), CP_S(34 + i * rowH));
         s_songName[i] = makeLabel(row, &lv_font_montserrat_16, 0xD8D8D8);
-        lv_obj_align(s_songName[i], LV_ALIGN_LEFT_MID, 6, 0);
+        lv_obj_align(s_songName[i], LV_ALIGN_LEFT_MID, CP_S(6), 0);
         s_songInfo[i] = makeLabel(row, &lv_font_montserrat_14, 0xD8D8D8);
-        lv_obj_align(s_songInfo[i], LV_ALIGN_RIGHT_MID, -6, 0);
+        lv_obj_align(s_songInfo[i], LV_ALIGN_RIGHT_MID, CP_S(-6), 0);
     }
     s_songsNote = makeLabel(s_songs, &lv_font_montserrat_14, 0xFFC060);
-    lv_obj_align(s_songsNote, LV_ALIGN_BOTTOM_MID, 0, -3);
+    lv_obj_align(s_songsNote, LV_ALIGN_BOTTOM_MID, 0, CP_S(-3));
 }
 
 lv_obj_t* lv_CreatePianoTiles(lv_obj_t* parent, App* app) {
@@ -995,8 +996,8 @@ lv_obj_t* lv_CreatePianoTiles(lv_obj_t* parent, App* app) {
     lv_obj_set_style_bg_opa(s_root, LV_OPA_COVER, 0);
     lv_obj_remove_flag(s_root, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_update_layout(parent);
-    s_w = lv_obj_get_content_width(parent);
-    s_h = lv_obj_get_content_height(parent);
+    s_w = cp_unscale(lv_obj_get_content_width(parent));
+    s_h = cp_unscale(lv_obj_get_content_height(parent));
     s_yHit = s_h - static_cast<int32_t>(pianotiles::kLateBeats * kPxPerBeat);
 
     s_progressPath = crosspad_gui::getGuiPlatform().storagePath(kDataDir) + "/" + kProgressFile;
@@ -1011,7 +1012,7 @@ lv_obj_t* lv_CreatePianoTiles(lv_obj_t* parent, App* app) {
      * editable; it has nothing to scroll. */
     s_input = lv_obj_create(s_root);
     lv_obj_remove_style_all(s_input);
-    lv_obj_set_size(s_input, 1, 1);
+    lv_obj_set_size(s_input, CP_S(1), CP_S(1));
     s_group = lv_group_create();
     lv_group_add_obj(s_group, s_input);
     lv_obj_add_event_cb(s_input, onEncoderKey, static_cast<lv_event_code_t>(LV_EVENT_KEY | LV_EVENT_PREPROCESS),
